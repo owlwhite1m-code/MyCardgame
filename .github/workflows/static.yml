@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>O.W.I Card Game Studio & Deck Builder</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-color: #0284c7;
+            --accent-hover: #0369a1;
+            --text-color: #f8fafc;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #38bdf8;
+            margin-bottom: 10px;
+        }
+
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .nav-btn {
+            background-color: var(--card-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: 0.2s;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Filter Controls */
+        .filter-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        select, input {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-color);
+            color: var(--text-color);
+        }
+
+        /* Card Grid Layout */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        /* Card Item Styling */
+        .card-item {
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .card-item:hover {
+            transform: translateY(-5px);
+            border-color: #38bdf8;
+        }
+
+        .card-cost {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #0284c7;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            z-index: 2;
+        }
+
+        .card-image-box {
+            width: 100%;
+            height: 180px;
+            background-color: #000;
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 10px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .card-image-box::after {
+            content: "🔍 กดเพื่อซูม";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 0, 0, 0.6);
+            color: #fff;
+            font-size: 11px;
+            text-align: center;
+            padding: 3px 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .card-image-box:hover::after {
+            opacity: 1;
+        }
+
+        .card-img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-type {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #94a3b8;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: #f1f5f9;
+        }
+
+        .card-effect {
+            font-size: 12px;
+            color: #cbd5e1;
+            margin-bottom: 12px;
+            flex-grow: 1;
+            background: rgba(0,0,0,0.2);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        .card-stats {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .stat-ap { color: #ef4444; }
+        .stat-ar { color: #3b82f6; }
+
+        .btn-add {
+            margin-top: 10px;
+            background: #22c55e;
+            color: white;
+            border: none;
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-add:hover { background: #16a34a; }
+
+        /* Deck Builder Layout */
+        .builder-layout {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        .deck-panel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .deck-stats-summary {
+            background: var(--bg-color);
+            padding: 10px;
+            border-radius: 6px;
+            margin-top: 10px;
+            margin-bottom: 15px;
+            font-size: 14px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .deck-list-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            background: var(--bg-color);
+            margin-bottom: 8px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .deck-item-img {
+            width: 45px;
+            height: 55px;
+            object-fit: cover;
+            border-radius: 4px;
+            background: #000;
+            cursor: pointer;
+        }
+
+        .deck-item-info {
+            flex-grow: 1;
+        }
+
+        .deck-item-name {
+            font-size: 14px;
+            font-weight: bold;
+            color: #f8fafc;
+        }
+
+        .deck-item-meta {
+            font-size: 11px;
+            color: #94a3b8;
+        }
+
+        .deck-item-controls {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-qty {
+            background: #334155;
+            color: white;
+            border: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-qty:hover {
+            background: #0284c7;
+        }
+
+        .qty-count {
+            font-weight: bold;
+            font-size: 14px;
+            min-width: 24px;
+            text-align: center;
+            color: #38bdf8;
+        }
+
+        /* 🔍 Lightbox / Modal สำหรับซูมดูรูปภาพใหญ่ */
+        .image-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: blur(5px);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .modal-content-wrapper {
+            position: relative;
+            max-width: 90%;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .modal-img {
+            max-width: 100%;
+            max-height: 75vh;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            border: 2px solid #38bdf8;
+            object-fit: contain;
+        }
+
+        .modal-caption {
+            margin-top: 15px;
+            color: #f8fafc;
+            font-size: 18px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: #fff;
+            font-size: 32px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #ef4444;
+        }
+
+        @media (max-width: 768px) {
+            .builder-layout { grid-template-columns: 1fr; }
+            .deck-panel { position: static; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>O.W.I CARD GAME STUDIO</h1>
+        <p>ศูนย์รวมข้อมูลการ์ด เด็คเริ่มต้น และระบบจัดเด็คออฟไลน์</p>
+    </header>
+
+    <nav>
+        <button class="nav-btn active" onclick="switchTab('starter')">เด็คเริ่มต้น (Starter Deck)</button>
+        <button class="nav-btn" onclick="switchTab('cardlist')">คลังการ์ดทั้งหมด (Card List)</button>
+        <button class="nav-btn" onclick="switchTab('builder')">จัดเด็ค (Deck Builder)</button>
+    </nav>
+
+    <!-- TAB 1: STARTER DECK -->
+    <div id="starter" class="tab-content active">
+        <h2>เด็คเริ่มต้น: O.W.I Fortress Control</h2>
+        <p style="margin-bottom: 15px; color: #94a3b8;">เด็คที่เน้นการตั้งรับด้วย Nexus ป้องกันด้วย Guard และปิดเกมด้วยยูนิตขนาดใหญ่</p>
+        <div class="card-grid" id="starter-grid"></div>
+    </div>
+
+    <!-- TAB 2: CARD LIST -->
+    <div id="cardlist" class="tab-content">
+        <div class="filter-container">
+            <label>ประเภท: 
+                <select id="filter-type" onchange="filterCards()">
+                    <option value="ALL">ทั้งหมด</option>
+                    <option value="Army">Army</option>
+                    <option value="Nexus">Nexus</option>
+                    <option value="Elite">Elite</option>
+                    <option value="Active">Active</option>
+                    <option value="LORD">LORD</option>
+                </select>
+            </label>
+            <label>ค้นหาชื่อ: 
+                <input type="text" id="filter-search" placeholder="พิมพ์ชื่อการ์ด..." oninput="filterCards()">
+            </label>
+        </div>
+        <div class="card-grid" id="cardlist-grid"></div>
+    </div>
+
+    <!-- TAB 3: DECK BUILDER -->
+    <div id="builder" class="tab-content">
+        <div class="builder-layout">
+            <div>
+                <h3>เลือกการ์ดเข้าเด็ค</h3>
+                <div class="card-grid" id="builder-pool" style="margin-top: 15px;"></div>
+            </div>
+            <div class="deck-panel">
+                <h3>เด็คของคุณ</h3>
+                
+                <div class="deck-stats-summary">
+                    <span>LORD: <strong id="lord-count" style="color: #38bdf8;">0/1</strong></span>
+                    <span>การ์ดในเด็ค: <strong id="main-count" style="color: #22c55e;">0/50</strong></span>
+                </div>
+
+                <div id="deck-items"></div>
+                
+                <button onclick="clearDeck()" style="width: 100%; padding: 10px; background: #ef4444; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 15px; font-weight: bold;">ล้างเด็คทั้งหมด</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 🔍 Lightbox Modal Element -->
+    <div id="image-modal" class="image-modal" onclick="closeZoomModal()">
+        <div class="modal-content-wrapper" onclick="event.stopPropagation()">
+            <span class="modal-close" onclick="closeZoomModal()">&times;</span>
+            <img id="modal-img" class="modal-img" src="" alt="">
+            <div id="modal-caption" class="modal-caption"></div>
+        </div>
+    </div>
+
+    <script>
+        const cardDatabase = [
+            { id: 1, name: "The Grand Overseer-Alaric", type: "LORD", cost: "-", ap: 2, ar: 4, image: "alaric.jpg", effect: "(ติดตัว) Nexus ทุกใบ AR+1 | (Active) ฟื้นฟู AR+2 Nexus 1 ใบ หรือ เพิ่ม AR+2 Army จนจบเทิร์นศัตรู" },
+            { id: 2, name: "OwlGuard", type: "Army", cost: 2, ap: 1, ar: 2, image: "owlguard.jpg", effect: "[Guard] สั่งนอนการ์ดใบนี้เพื่อย้ายเป้าหมายการโจมตีมาที่การ์ดใบนี้" },
+            { id: 3, name: "พลก่อสร้าง ตุ้ดตุ่ม", type: "Army", cost: 1, ap: 1, ar: 1, image: "builder.jpg", effect: "[ลงสนาม] หากคุณมี Nexus 1 ใบขึ้นไปบนสนาม: จั่วการ์ด 1 ใบ" },
+            { id: 4, name: "นายช่าง ดราโกคิก", type: "Army", cost: 3, ap: 3, ar: 4, image: "dragokick.jpg", effect: "[ลงสนาม] เพิ่ม AP+2, AR+2 ให้ Nexus หรือ Army 1 ใบ จนจบเทิร์นฝ่ายตรงข้าม | [สั่งเสีย] ค้นหา Nexus 1 ใบจาก 4 ใบบนสุดขึ้นมือ" },
+            { id: 5, name: "O.W.I Ranger", type: "Army", cost: 4, ap: 4, ar: 4, image: "ranger.jpg", effect: "[ลงสนาม] หากมี Nexus 2 ใบขึ้นไป ทำความเสียหาย 2 ใส่การ์ด 1 ใบ | [ติดตัว] มี Nexus 3 ใบขึ้นไป AP+2" },
+            { id: 6, name: "อัศวินทมึฬ กลุ่มอีกาเลือด", type: "Army", cost: 5, ap: 3, ar: 6, image: "darkknight.jpg", effect: "[Guard] | [สั่งเสีย] ได้รับ +2 Energy ในเทิร์นถัดไป" },
+            { id: 7, name: "ไซบอร์ก แนวปะทะ Forca", type: "Army", cost: 6, ap: 5, ar: 5, image: "cyborg.jpg", effect: "[ลงสนาม] เด้ง Army ศัตรูที่นอนอยู่และ AR<=4 ขึ้นมือ | [ติดตัว] Army/Nexus [O.W.I] ใบอื่นทั้งหมด AP+1, AR+1" },
+            { id: 8, name: "Bunny Bastet Agis", type: "Elite", cost: 7, ap: 6, ar: 5, image: "bastet.jpg", effect: "[เกราะแตก] ทำลาย AR ศัตรูสำเร็จ ทำความเสียหายเท่ากับ AP ซ้ำอีกครั้ง | [ลงสนาม] ทำความเสียหาย 3 ใส่ยูนิต 1 ใบ" },
+            { id: 9, name: "เพโอเทอุส นักโทษนิรันดร์", type: "Elite", cost: 10, ap: 8, ar: 9, image: "peotheus.jpg", effect: "[Guard] | [พิธีกรรม] ทำลาย Nexus ฝ่ายเรา 5 ใบเพื่อลงฟรี | [ลงสนาม] สังหาร Army ศัตรูทุกใบที่ AR <= 5" },
+            { id: 10, name: "เหมืองแร่พลังงาน O.W.I", type: "Nexus", cost: 3, ap: "-", ar: "-", image: "mine.jpg", effect: "[Active] สั่งนอนการ์ดใบนี้เพื่อลด Cost ในการเล่นการ์ดใบต่อไปลง 1" },
+            { id: 11, name: "กับดัก ทุ่นระเบิด O.W.I B-02", type: "Nexus", cost: 4, ap: "-", ar: "-", image: "mine_trap.jpg", effect: "[ติดตัว] เมื่อยูนิตฝ่ายเราถูกโจมตี ยูนิตที่โจมตีจะถูกลด AP-1 จนจบการต่อสู้" },
+            { id: 12, name: "ปืนใหญ่ บริษัท HellOwlFont", type: "Nexus", cost: 4, ap: "-", ar: "-", image: "cannon.jpg", effect: "เมื่อจบเทิร์นของคุณ: สั่งนอนการ์ดใบนี้เพื่อทำความเสียหาย 2 ใส่ Army/Elite ศัตรู 1 ใบ" },
+            { id: 13, name: "หุ่นยนต์ประจันบาน OwlGP-48", type: "Nexus", cost: 5, ap: "-", ar: "-", image: "owl_gp.jpg", effect: "[Active] นอนการ์ดลด Cost 1 | [ติดตัว] เมื่อจบเทิร์นครบ 3 ครั้ง เปลี่ยนการ์ดนี้เป็น Army (AP 5 / AR 6)" },
+            { id: 14, name: "เร่ง การก่อสร้าง", type: "Active", cost: 1, ap: "-", ar: "-", image: "build_fast.jpg", effect: "เปิดดูการ์ด 4 ใบบนสุด เลือกนำการ์ด Nexus [Type:O.W.I] 1 ใบขึ้นมือ" },
+            { id: 15, name: "The Bone of us", type: "Active", cost: 3, ap: "-", ar: "-", image: "bone_of_us.jpg", effect: "ฟื้นฟู AR ของ Army ฝ่ายเรา 1 ใบจนเต็ม หากมี Army [O.W.I] 2 ใบขึ้นไป: จั่วการ์ด 1 ใบ" },
+            { id: 16, name: "รวมพลัง ปูพรมทำลายล้าง", type: "Active", cost: 4, ap: "-", ar: "-", image: "carpet_bomb.jpg", effect: "ทำความเสียหาย 1 ใส่ยูนิตศัตรูทุกใบ +1 ความเสียหายต่อจำนวน Nexus ฝ่ายเราบนสนาม" },
+            { id: 17, name: "จงสู้ เราคือ HellOwlFont!!!", type: "Active", cost: 7, ap: "-", ar: "-", image: "fight_helloowl.jpg", effect: "เลือก 1 อย่าง: นำ Army 2 ใบ หรือ Elite 1 ใบ จากสุสานลงสู่สนาม" }
+        ];
+
+        const starterDeckIDs = [1, 2, 2, 3, 3, 4, 4, 5, 10, 10, 11, 12, 14, 14, 15, 16];
+        let myDeckMap = new Map();
+
+        function createCardHTML(card, showAddButton = false) {
+            return `
+                <div class="card-item">
+                    <div class="card-cost">${card.cost}</div>
+                    <div class="card-image-box" onclick="openZoomModal('${card.image}', '${card.name}')">
+                        <img src="${card.image}" alt="${card.name}" class="card-img" onerror="this.src='https://via.placeholder.com/200x180?text=No+Image'">
+                    </div>
+                    <div class="card-type">${card.type}</div>
+                    <div class="card-title">${card.name}</div>
+                    <div class="card-effect">${card.effect}</div>
+                    <div class="card-stats">
+                        <span class="stat-ap">AP: ${card.ap}</span>
+                        <span class="stat-ar">AR: ${card.ar}</span>
+                    </div>
+                    ${showAddButton ? `<button class="btn-add" onclick="addToDeck(${card.id})">+ เพิ่มเข้าเด็ค</button>` : ''}
+                </div>
+            `;
+        }
+
+        function renderStarterDeck() {
+            const grid = document.getElementById('starter-grid');
+            grid.innerHTML = starterDeckIDs.map(id => {
+                const card = cardDatabase.find(c => c.id === id);
+                return createCardHTML(card);
+            }).join('');
+        }
+
+        function renderCardList(cards = cardDatabase) {
+            const grid = document.getElementById('cardlist-grid');
+            grid.innerHTML = cards.map(card => createCardHTML(card)).join('');
+        }
+
+        function renderBuilderPool() {
+            const grid = document.getElementById('builder-pool');
+            grid.innerHTML = cardDatabase.map(card => createCardHTML(card, true)).join('');
+        }
+
+        function filterCards() {
+            const typeValue = document.getElementById('filter-type').value;
+            const searchValue = document.getElementById('filter-search').value.toLowerCase();
+
+            const filtered = cardDatabase.filter(card => {
+                const matchesType = typeValue === 'ALL' || card.type === typeValue;
+                const matchesSearch = card.name.toLowerCase().includes(searchValue);
+                return matchesType && matchesSearch;
+            });
+
+            renderCardList(filtered);
+        }
+
+        function addToDeck(cardId) {
+            const card = cardDatabase.find(c => c.id === cardId);
+            const currentCount = myDeckMap.get(cardId) || 0;
+
+            if (card.type === "LORD") {
+                if (currentCount >= 1) {
+                    alert("ใส่ LORD ในเด็คได้เพียง 1 ใบเท่านั้น!");
+                    return;
+                }
+            } else {
+                if (currentCount >= 4) {
+                    alert(`การ์ด "${card.name}" ใส่ซ้ำได้ไม่เกิน 4 ใบ!`);
+                    return;
+                }
+
+                let totalMainCards = 0;
+                myDeckMap.forEach((count, id) => {
+                    const c = cardDatabase.find(item => item.id === id);
+                    if (c.type !== "LORD") totalMainCards += count;
+                });
+
+                if (totalMainCards >= 50) {
+                    alert("การ์ดในเด็คหลักเต็มแล้ว (สูงสุด 50 ใบ ไม่รวม LORD)");
+                    return;
+                }
+            }
+
+            myDeckMap.set(cardId, currentCount + 1);
+            updateDeckUI();
+        }
+
+        function removeFromDeck(cardId) {
+            if (!myDeckMap.has(cardId)) return;
+            
+            const currentCount = myDeckMap.get(cardId);
+            if (currentCount > 1) {
+                myDeckMap.set(cardId, currentCount - 1);
+            } else {
+                myDeckMap.delete(cardId);
+            }
+            updateDeckUI();
+        }
+
+        function clearDeck() {
+            myDeckMap.clear();
+            updateDeckUI();
+        }
+
+        function updateDeckUI() {
+            let lordCount = 0;
+            let mainCount = 0;
+            const container = document.getElementById('deck-items');
+            container.innerHTML = '';
+
+            myDeckMap.forEach((count, cardId) => {
+                const card = cardDatabase.find(c => c.id === cardId);
+                
+                if (card.type === "LORD") {
+                    lordCount += count;
+                } else {
+                    mainCount += count;
+                }
+
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'deck-list-item';
+                itemDiv.innerHTML = `
+                    <img src="${card.image}" class="deck-item-img" onclick="openZoomModal('${card.image}', '${card.name}')" onerror="this.src='https://via.placeholder.com/45x55?text=No+Img'">
+                    <div class="deck-item-info">
+                        <div class="deck-item-name">${card.name}</div>
+                        <div class="deck-item-meta">${card.type} | Cost: ${card.cost}</div>
+                    </div>
+                    <div class="deck-item-controls">
+                        <button class="btn-qty" onclick="removeFromDeck(${card.id})">-</button>
+                        <span class="qty-count">x${count}</span>
+                        <button class="btn-qty" onclick="addToDeck(${card.id})">+</button>
+                    </div>
+                `;
+                container.appendChild(itemDiv);
+            });
+
+            document.getElementById('lord-count').innerText = `${lordCount}/1`;
+            document.getElementById('main-count').innerText = `${mainCount}/50`;
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // 🔍 ฟังก์ชัน เปิด/ปิด ระบบซูมภาพ
+        function openZoomModal(imgSrc, title) {
+            const modal = document.getElementById('image-modal');
+            const modalImg = document.getElementById('modal-img');
+            const modalCaption = document.getElementById('modal-caption');
+
+            modal.style.display = 'flex';
+            modalImg.src = imgSrc;
+            modalCaption.innerText = title;
+        }
+
+        function closeZoomModal() {
+            document.getElementById('image-modal').style.display = 'none';
+        }
+
+        window.onload = () => {
+            renderStarterDeck();
+            renderCardList();
+            renderBuilderPool();
+        };
+    </script>
+</body>
+</html>
